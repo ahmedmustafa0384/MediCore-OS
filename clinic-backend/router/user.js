@@ -9,12 +9,15 @@ const {
   addDoctor,
   getDoctors,
 } = require("../controller/user");
-router.get("/getallusers", getAllusers);  
-router.post("/login", login);
-router.post("/register", register);
-router.put("/update", updateuser);
-router.delete("/delete", deleteuser);
-router.post("/add-doctor", addDoctor);
+const { auth, authorizeRoles } = require("../middleware/auth");
+const { validate, registerSchema, loginSchema, doctorSchema } = require("../middleware/validate");
+
+router.get("/getallusers", auth, authorizeRoles("admin"), getAllusers);
+router.post("/login", validate(loginSchema), login);
+router.post("/register", validate(registerSchema), register);
+router.put("/update", auth, updateuser);
+router.delete("/delete", auth, deleteuser);
+router.post("/add-doctor", auth, authorizeRoles("admin"), validate(doctorSchema), addDoctor);
 router.get("/doctors", getDoctors);
 
 module.exports = router;

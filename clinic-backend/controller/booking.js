@@ -1,33 +1,56 @@
-const { booking } = require("../model/index");
+const { user, department, booking, Patient, Prescription, AuditLog } = require("../model/index");
+const sequelize = require("../config/database");
 
 const createBooking = async (req, res) => {
+  const t = await sequelize.transaction();
   try {
-    console.log("Authenticated User:", req.user);
-    console.log("Create Booking Request Body:", req.body);
-    const { doctorid, date, time, reason, notes } = req.body;
-    if (!doctorid || !date || !time || !reason) {
-      return res.status(400).json({ message: "All fields are required" });
+    const { doctorid, date, time, reason } = req.body;
+    
+    // Double Booking Check with Locking
+    const existing = await booking.findOne({
+      where: { doctorid, date, time },
+      lock: t.LOCK.UPDATE,
+      transaction: t
+    });
+
+    if (existing) {
+      await t.rollback();
+      return res.status(409).json({ message: "Doctor is already booked at this time" });
     }
-    const { id } = req.user;
-    const book = {
-      userid: id,
-      doctorid: doctorid,
-      date: date,
-      time: time,
-      reason: reason,
-      notes: notes,
-    };
-    const newBooking = await booking.create(book);
-    res
-      .status(201)
-      .json({ message: "Booking created successfully", newBooking });
+
+    const newBooking = await booking.create({ ...req.body, userid: req.user.id }, { transaction: t });
+    
+    // Audit Log
+    await AuditLog.create({
+      entity: 'booking',
+      entityId: newBooking.id,
+      action: 'CREATE',
+      changedBy: req.user.id,
+      changes: req.body
+    }, { transaction: t });
+
+    await t.commit();
+    res.status(201).json({ message: "Booking created successfully", newBooking });
   } catch (error) {
-    console.error("Create Booking Error:", error);
-    res
-      .status(500)
-      .json({ message: "Internal Server Error", error: error.message });
+    await t.rollback();
+    res.status(500).json({ message: error.message });
   }
 };
-module.exports = {
-  createBooking,
+
+const createPrescription = async (req, res) => {
+  try {
+    const { patientId, medicationName } = req.body;
+    const patient = await Patient.findByPk(patientId);
+    
+    if (patient.allergies.includes(medicationName)) {
+      return res.status(400).json({ message: "Patient has allergy to this medication!" });
+    }
+
+    const prescription = await Prescription.create(req.body);
+    res.status(201).json(prescription);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
+
+module.exports = { createBooking, createPrescription };

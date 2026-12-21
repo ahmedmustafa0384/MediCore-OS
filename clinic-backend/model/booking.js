@@ -1,7 +1,6 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/database");
 
-
 const booking = sequelize.define("booking", {
   id: {
     type: DataTypes.INTEGER,
@@ -24,8 +23,16 @@ const booking = sequelize.define("booking", {
       key: "id",
     },
   },
+  departmentId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: "departments",
+      key: "id",
+    },
+  },
   date: {
-    type: DataTypes.DATE,
+    type: DataTypes.DATEONLY,
     allowNull: false,
   },
   time: {
@@ -36,7 +43,7 @@ const booking = sequelize.define("booking", {
     type: DataTypes.STRING,
     allowNull: false,
   },
-  Notes: {
+  notes: {
     type: DataTypes.STRING,
     allowNull: true,
   },
@@ -46,7 +53,5 @@ const booking = sequelize.define("booking", {
     defaultValue: "pending",
   },
 });
-
-// Define Associations
 
 module.exports = booking;

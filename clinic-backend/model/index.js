@@ -1,23 +1,62 @@
 const user = require("./user");
 const department = require("./department");
 const booking = require("./booking");
+const Patient = require("./patient");
+const Prescription = require("./prescription");
+const AuditLog = require("./auditLog");
+const ActiveIngredient = require("./activeIngredient");
+const Medication = require("./medication");
+const MedicationBatch = require("./medicationBatch");
+const Invoice = require("./invoice");
+const Ledger = require("./ledger");
+const InsuranceClaim = require("./insuranceClaim");
+const Payment = require("./payment");
+const Refund = require("./refund");
+const IdempotencyKey = require("./idempotencyKey");
 
 // --- علاقات المستخدم والقسم ---
 user.belongsTo(department, { foreignKey: "departmentId", as: "department" });
-department.hasMany(user, {
-  foreignKey: "departmentId",
-  as: "doctors",
-});
+department.hasMany(user, { foreignKey: "departmentId", as: "doctors" });
 
 // --- علاقات الحجز (Booking) ---
-// الربط مع المريض
 booking.belongsTo(user, { foreignKey: "userid", as: "user" });
+booking.belongsTo(user, { foreignKey: "doctorid", as: "doctor" });
+booking.belongsTo(department, { foreignKey: "departmentId", as: "department" });
 
-// الربط مع القسم (ده اللي كان ناقص ومسبب Error الـ Dashboard)
-booking.belongsTo(department, { foreignKey: "doctorid", as: "department" });
+// --- علاقات المريض والوصفات ---
+Patient.hasMany(Prescription, { foreignKey: "patientId" });
+Prescription.belongsTo(Patient, { foreignKey: "patientId" });
+
+// --- علاقات الأدوية ---
+ActiveIngredient.hasMany(Medication, { foreignKey: "activeIngredientId" });
+Medication.belongsTo(ActiveIngredient, { foreignKey: "activeIngredientId" });
+Medication.hasMany(MedicationBatch, { foreignKey: "medicationId" });
+MedicationBatch.belongsTo(Medication, { foreignKey: "medicationId" });
+
+// --- علاقات الفواتير ---
+Invoice.hasMany(Ledger, { foreignKey: "invoiceId" });
+Ledger.belongsTo(Invoice, { foreignKey: "invoiceId" });
+Invoice.hasOne(InsuranceClaim, { foreignKey: "invoiceId" });
+InsuranceClaim.belongsTo(Invoice, { foreignKey: "invoiceId" });
+Invoice.hasMany(Payment, { foreignKey: "invoiceId" });
+Payment.belongsTo(Invoice, { foreignKey: "invoiceId" });
+Invoice.hasMany(Refund, { foreignKey: "invoiceId" });
+Refund.belongsTo(Invoice, { foreignKey: "invoiceId" });
 
 module.exports = {
   user,
   department,
   booking,
+  Patient,
+  Prescription,
+  AuditLog,
+  ActiveIngredient,
+  Medication,
+  MedicationBatch,
+  Invoice,
+  Ledger,
+  InsuranceClaim,
+  Payment,
+  Refund,
+  IdempotencyKey,
 };

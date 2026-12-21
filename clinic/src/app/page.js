@@ -1,66 +1,99 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n, { setLanguage } from "@/config/i18n";
+import { useAuth } from "@/context/AuthContext";
+
+export default function Landing() {
+  const { t, i18n: i18nInstance } = useTranslation();
+  const { isAuthenticated, logout, user } = useAuth();
+  const [lang, setLang] = useState(i18nInstance.language || "en");
+
+  const toggleLanguage = () => {
+    const newLang = lang === "en" ? "ar" : "en";
+    setLang(newLang);
+    setLanguage(newLang);
+    document.documentElement.dir = newLang === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = newLang;
+  };
+
+  useEffect(() => {
+    document.title = t("landing.title");
+  }, [t]);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
+    <main className="landing">
+      <header className="landing-header">
+        <div className="container flex justify-between items-center w-full">
+          <h1 className="brand">{t("landing.title")}</h1>
+          <div className="flex items-center gap-4">
+            <button
+              className="lang-toggle"
+              onClick={toggleLanguage}
+              aria-label={t("common.language")}
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {lang === "en" ? "\u0627\u0644\u0639\u0631\u0628\u064a\u0629" : "English"}
+            </button>
+            {isAuthenticated ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium">{user?.name}</span>
+                <button onClick={logout} className="text-sm text-error hover:underline">
+                  {t("auth.logout")}
+                </button>
+              </div>
+            ) : (
+              <a href="/login" className="text-sm font-medium text-primary hover:underline">
+                {t("auth.login")}
+              </a>
+            )}
+          </div>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      <section className="hero">
+        <div className="container hero-content">
+          <h2>{t("landing.subtitle")}</h2>
+          <div className="hero-grid">
+            <a href="/patient" className="card-link">
+              <div className="card">
+                <h3>{t("landing.patient_portal")}</h3>
+                <p>{t("patient.portal")}</p>
+              </div>
+            </a>
+            <a href="/reception" className="card-link">
+              <div className="card">
+                <h3>{t("landing.reception")}</h3>
+                <p>{t("reception.title")}</p>
+              </div>
+            </a>
+            <a href="/doctor" className="card-link">
+              <div className="card">
+                <h3>{t("landing.doctor_ehr")}</h3>
+                <p>{t("doctor.title")}</p>
+              </div>
+            </a>
+            <a href="/pharmacy" className="card-link">
+              <div className="card">
+                <h3>{t("landing.pharmacy")}</h3>
+                <p>{t("pharmacy.title")}</p>
+              </div>
+            </a>
+            <a href="/billing" className="card-link">
+              <div className="card">
+                <h3>{t("landing.billing")}</h3>
+                <p>{t("billing.title")}</p>
+              </div>
+            </a>
+            <a href="/admin" className="card-link">
+              <div className="card">
+                <h3>{t("landing.admin")}</h3>
+                <p>{t("admin.title")}</p>
+              </div>
+            </a>
+          </div>
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }

@@ -1,43 +1,41 @@
-const User = require("../model/user");
 const jwt = require("jsonwebtoken");
+const User = require("../model/user");
+
 const auth = async (req, res, next) => {
   try {
-    const token = req.headers.authorization?.split(" ")[1];
-    if (!token) {
-      return res.status(401).json({ message: "Unauthorized" });
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Unauthorized - No Token Provided" });
     }
-    console.log(token);
-    console.log(process.env.JWT_SECRET);
+
+    const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await User.findByPk(decoded.id, {
+    const currentUser = await User.findByPk(decoded.id, {
       attributes: { exclude: ["password"] },
     });
-    if (!user) {
-      return res.status(401).json({ message: "try to create account" });
+
+    if (!currentUser) {
+      return res.status(401).json({ message: "Unauthorized - User Not Found" });
     }
-    req.user = user;
+
+    req.user = currentUser;
     next();
   } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: error.message });
+    return res.status(401).json({ message: "Unauthorized - Invalid Token", error: error.message });
   }
 };
-// is admin
-const isAdmin = async (req, res, next) => {
-  try {
-    const user = req.user;
-    if (user.role !== "admin") {
-      return res.status(403).json({ message: "access denied" });
+
+const authorizeRoles = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ message: "Forbidden - Access Denied for this Role" });
     }
     next();
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: error.message });
-  }
+  };
 };
 
 module.exports = {
   auth,
-  isAdmin,
+  authorizeRoles,
 };
