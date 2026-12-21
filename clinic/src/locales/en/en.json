@@ -1,0 +1,157 @@
+{
+  "common": {
+    "language": "Language",
+    "english": "English",
+    "arabic": "العربية"
+  },
+  "navbar": {
+    "home": "Home",
+    "services": "Services",
+    "about": "About",
+    "contact": "Contact",
+    "appointment": "Book Appointment"
+  },
+  "hero": {
+    "hero1": {
+      "title": "Your Health is Our Priority",
+      "subtitle": "World-class medical care with compassion and expertise",
+      "cta": "Schedule Appointment",
+      "description": "Welcome to our leading medical clinic dedicated to providing exceptional healthcare services"
+    },
+    "hero2": {
+      "title": "Advanced Care for Modern Health",
+      "subtitle": "Experience cutting-edge medical treatments",
+      "cta": "Learn More",
+      "description": "State-of-the-art facilities and experienced physicians at your service"
+    },
+    "hero3": {
+      "title": "Your Wellness Journey Starts Here",
+      "subtitle": "Comprehensive healthcare solutions for you and your family",
+      "cta": "Get Started",
+      "description": "24/7 support from our dedicated team of medical professionals"
+    }
+  },
+  "features": {
+    "title": "Why Choose Us",
+    "feature1": {
+      "title": "Expert Physicians",
+      "description": "Board-certified doctors with years of experience"
+    },
+    "feature2": {
+      "title": "Modern Facility",
+      "description": "State-of-the-art equipment and technology"
+    },
+    "feature3": {
+      "title": "Patient Care",
+      "description": "Compassionate care focused on your well-being"
+    },
+    "feature4": {
+      "title": "24/7 Support",
+      "description": "Round-the-clock medical assistance"
+    }
+  },
+  "services": {
+    "title": "Our Services",
+    "general": "General Medicine",
+    "cardiology": "Cardiology",
+    "pediatrics": "Pediatrics",
+    "orthopedics": "Orthopedics",
+    "dentistry": "Dentistry",
+    "emergency": "Emergency Care"
+  },
+  "servicesPage": {
+    "hero_title": "Comprehensive Healthcare Services",
+    "hero_subtitle": "Experience world-class medical care with our expert team and modern facilities",
+    "services_description": "Explore our comprehensive range of medical services designed to meet all your healthcare needs",
+    "general_description": "Comprehensive medical consultation and primary healthcare services for all ages and conditions",
+    "general_features": [
+      "Full body checkup and health screening",
+      "Medical consultation and diagnosis",
+      "Prescription and medication management",
+      "Preventive health care programs"
+    ],
+    "cardiology_description": "Advanced cardiac care and treatment for heart conditions with state-of-the-art technology",
+    "cardiology_features": [
+      "ECG and cardiac imaging",
+      "Stress testing and monitoring",
+      "Coronary intervention procedures",
+      "Arrhythmia management"
+    ],
+    "pediatrics_description": "Specialized medical care for infants, children, and adolescents with compassionate approach",
+    "pediatrics_features": [
+      "Newborn screening and care",
+      "Immunization and vaccination programs",
+      "Child development assessment",
+      "Pediatric emergency care"
+    ],
+    "orthopedics_description": "Expert orthopedic services for bone, joint, and muscle disorders",
+    "orthopedics_features": [
+      "Joint replacement surgery",
+      "Fracture and trauma care",
+      "Sports medicine and rehabilitation",
+      "Arthroscopic procedures"
+    ],
+    "dentistry_description": "Comprehensive dental services covering preventive, restorative, and cosmetic dentistry",
+    "dentistry_features": [
+      "Teeth cleaning and whitening",
+      "Root canal treatment",
+      "Cosmetic dentistry procedures",
+      "Dental implants and bridges"
+    ],
+    "emergency_description": "24/7 emergency medical services with rapid response and critical care support",
+    "emergency_features": [
+      "24/7 ambulance service",
+      "Trauma and accident care",
+      "Critical care unit support",
+      "Poison control and toxicology"
+    ],
+    "key_features": "Key Features",
+    "book_now": "Book Appointment",
+    "why_our_services": "Why Choose Our Services",
+    "benefit_expert": "Expert Physicians",
+    "benefit_expert_desc": "Board-certified specialists with extensive experience in their respective fields",
+    "benefit_technology": "Advanced Technology",
+    "benefit_technology_desc": "State-of-the-art medical equipment and cutting-edge treatment methods",
+    "benefit_available": "Always Available",
+    "benefit_available_desc": "24/7 medical support and emergency services for your peace of mind",
+    "benefit_care": "Patient-Focused Care",
+    "benefit_care_desc": "Compassionate care with personalized treatment plans for each patient",
+    "cta_title": "Ready to Prioritize Your Health?",
+    "cta_description": "Book your appointment today and experience exceptional healthcare services with our dedicated team",
+    "hero_badge": "Welcome to Excellence",
+    "learn_more": "Learn More",
+    "services_title": "Our Medical Services",
+    "testimonials_title": "Patient Testimonials",
+    "testimonials_desc": "Hear from our satisfied patients",
+    "faq_title": "Frequently Asked Questions",
+    "contact_us": "Contact Us"
+  },
+  "about": {
+    "title": "About Our Clinic",
+    "content": "Established in 2015, our clinic has been providing exceptional medical care to thousands of patients. We are committed to delivering the highest quality healthcare services with a focus on patient satisfaction and outcomes."
+  },
+  "contact": {
+    "title": "Get In Touch",
+    "subtitle": "We're here to help. Send us a message.",
+    "name": "Full Name",
+    "email": "Email Address",
+    "phone": "Phone Number",
+    "message": "Message",
+    "submit": "Send Message",
+    "success": "Thank you! We'll contact you soon.",
+    "error": "Something went wrong. Please try again."
+  },
+  "map": {
+    "title": "Visit Us",
+    "address": "123 Medical Plaza, Healthcare City, HC 12345",
+    "phone": "+1 (555) 123-4567",
+    "email": "info@medicalclinic.com",
+    "hours": "Mon - Fri: 8:00 AM - 6:00 PM | Sat: 9:00 AM - 3:00 PM"
+  },
+  "footer": {
+    "rights": "All rights reserved",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "followUs": "Follow Us"
+  }
+}

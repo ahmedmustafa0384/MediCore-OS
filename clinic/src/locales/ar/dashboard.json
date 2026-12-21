@@ -1,0 +1,47 @@
+{
+  "sidebar": {
+    "dashboard": "لوحة القيادة",
+    "departments": "الأقسام",
+    "doctors": "الأطباء",
+    "staff": "إدارة الموظفين",
+    "patients": "المرضى",
+    "billing": "الفواتير",
+    "reports": "التقارير"
+  },
+  "header": {
+    "overview": "نظرة عامة على المستشفى"
+  },
+  "stats": {
+    "total_doctors": "إجمالي الأطباء",
+    "registered_patients": "المرضى المسجلون",
+    "today_revenue": "إيرادات اليوم",
+    "total_departments": "إجمالي الأقسام"
+  },
+  "sections": {
+    "dept_performance": "أداء الأقسام (الحجوزات)",
+    "recent_bookings": "أحدث الحجوزات"
+  },
+  "charts": {
+    "placeholder": "[ تمثيل بياني: أمراض القلب، طب الأطفال، الأعصاب، إلخ ]"
+  },
+  "activity": {
+    "booked": "قام بحجز"
+  },
+  "time": {
+    "mins_ago": "دقائق مضت",
+    "hour_ago": "ساعة مضت",
+    "hours_ago": "ساعات مضت"
+  },
+  "doctor_mgmt": {
+    "title": "إدارة الأطباء",
+    "add_btn": "+ إضافة طبيب"
+  },
+  "table": {
+    "name": "الاسم",
+    "department": "القسم",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف"
+  },
+  "status": { "active": "نشط" },
+  "actions": { "edit": "تعديل", "disable": "تعطيل" }
+}

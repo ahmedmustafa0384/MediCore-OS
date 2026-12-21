@@ -1,0 +1,47 @@
+{
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "departments": "Departments",
+    "doctors": "Doctors",
+    "staff": "Staff Management",
+    "patients": "Patients",
+    "billing": "Billing",
+    "reports": "Reports"
+  },
+  "header": {
+    "overview": "Hospital Overview"
+  },
+  "stats": {
+    "total_doctors": "Total Doctors",
+    "registered_patients": "Registered Patients",
+    "today_revenue": "Today's Revenue",
+    "total_departments": "Total Departments"
+  },
+  "sections": {
+    "dept_performance": "Department Performance (Bookings)",
+    "recent_bookings": "Recent Bookings"
+  },
+  "charts": {
+    "placeholder": "[ Bar Chart Visualization: Cardiology, Pediatrics, Neurology, etc. ]"
+  },
+  "activity": {
+    "booked": "booked"
+  },
+  "time": {
+    "mins_ago": "mins ago",
+    "hour_ago": "hour ago",
+    "hours_ago": "hours ago"
+  },
+  "doctor_mgmt": {
+    "title": "Doctor Management",
+    "add_btn": "+ Add Doctor"
+  },
+  "table": {
+    "name": "Name",
+    "department": "Department",
+    "email": "email",
+    "phone": "phone"
+  },
+  "status": { "active": "Active" },
+  "actions": { "edit": "Edit", "disable": "Disable" }
+}
