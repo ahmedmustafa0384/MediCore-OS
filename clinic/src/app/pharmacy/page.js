@@ -2,26 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { createIdempotencyKey, getApiErrorMessage } from "@/api/api";
 
-export default function PharmacyPage() {
+function PharmacyPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("pharmacy");
   const [medications, setMedications] = useState([]);
   const [batches, setBatches] = useState([]);
   const [prescriptions, setPrescriptions] = useState([]);
-  [form, setForm] = useState({ prescriptionId: "", medicationId: "", batchId: "", quantity: "" });
-  [loading, setLoading] = useState(true);
-  [dispensing, setDispensing] = useState(false);
-  [error, setError] = useState("");
-  [success, setSuccess] = useState("");
+  const [form, setForm] = useState({ patientId: "", medicationId: "", batchId: "", quantity: "" });
+  const [loading, setLoading] = useState(true);
+  const [dispensing, setDispensing] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     if (!hasRole("PHARMACIST")) return;
@@ -31,15 +32,15 @@ export default function PharmacyPage() {
   async function loadData() {
     try {
       const [meds, bchs, rx] = await Promise.all([
-        api.get("/medications"),
-        api.get("/medication-batches"),
-        api.get("/prescriptions/pending"),
+        api.get("/medication/medications"),
+        api.get("/medication/batches"),
+        api.get("/prescription"),
       ]);
       setMedications(meds.data || []);
       setBatches(bchs.data || []);
       setPrescriptions(rx.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -50,14 +51,18 @@ export default function PharmacyPage() {
     setError("");
     setDispensing(true);
     try {
-      const res = await api.post("/dispense", form, {
-        headers: { "Idempotency-Key": `dispense-${Date.now()}` },
+      await api.post("/dispense/dispense", {
+        patientId: Number(form.patientId),
+        medicationId: Number(form.batchId),
+        quantityRequested: Number(form.quantity),
+      }, {
+        headers: { "Idempotency-Key": createIdempotencyKey("dispense") },
       });
       setSuccess(t("pharmacy.dispense_success"));
-      setForm({ prescriptionId: "", medicationId: "", batchId: "", quantity: "" });
+      setForm({ patientId: "", medicationId: "", batchId: "", quantity: "" });
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || t("pharmacy.allergy_warning"));
+      setError(getApiErrorMessage(err, t("pharmacy.allergy_warning")));
     } finally {
       setDispensing(false);
     }
@@ -91,11 +96,11 @@ export default function PharmacyPage() {
         <div className="bg-background border rounded p-4">
           <h2 className="text-lg font-semibold mb-4">{t("pharmacy.dispense")}</h2>
           <form onSubmit={handleDispense} className="space-y-3">
-            <Select
-              label={t("doctor.create_prescription")}
-              options={prescriptions.map((p) => ({ value: p.id, label: `${p.patientName} - ${p.medicationName}` }))}
-              value={form.prescriptionId}
-              onChange={(e) => setForm({ ...form, prescriptionId: e.target.value })}
+            <Input
+              label={t("billing.patient")}
+              type="number"
+              value={form.patientId}
+              onChange={(e) => setForm({ ...form, patientId: e.target.value })}
               required
             />
             <Select
@@ -136,5 +141,13 @@ export default function PharmacyPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedPharmacyPage() {
+  return (
+    <ProtectedRoute roles={["admin", "pharmacist"]}>
+      <PharmacyPage />
+    </ProtectedRoute>
   );
 }

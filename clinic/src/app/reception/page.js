@@ -2,26 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { createIdempotencyKey, getApiErrorMessage } from "@/api/api";
 
-export default function ReceptionPage() {
+function ReceptionPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("reception");
-  const   const [doctors, setDoctors] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [appointments, setAppointments] = useState([]);
-  [form, setForm] = useState({ patientId: "", doctorId: "", departmentId: "", date: "", time: "", notes: "" });
-  [loading, setLoading] = useState(true);
-  [submitting, setSubmitting] = useState(false);
-  [error, setError] = useState("");
-  [success, setSuccess] = useState("");
+  const [form, setForm] = useState({ patientId: "", doctorId: "", departmentId: "", date: "", time: "", reason: "" });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     if (!hasRole("RECEPTIONIST") && !hasRole("ADMIN")) return;
@@ -30,16 +31,15 @@ export default function ReceptionPage() {
 
   async function loadData() {
     try {
-      const [docs, depts, appts] = await Promise.all([
-        api.get("/users?role=DOCTOR"),
+      const [docs, depts] = await Promise.all([
+        api.get("/user/doctors"),
         api.get("/departments"),
-        api.get("/bookings"),
       ]);
-      setDoctors(docs.data || []);
+      setDoctors(docs.data?.data || docs.data || []);
       setDepartments(depts.data || []);
-      setAppointments(appts.data || []);
+      setAppointments([]);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -50,12 +50,20 @@ export default function ReceptionPage() {
     setError("");
     setSubmitting(true);
     try {
-      await api.post("/bookings", form);
+      await api.post("/booking", {
+        doctorid: Number(form.doctorId),
+        departmentId: form.departmentId ? Number(form.departmentId) : undefined,
+        date: form.date,
+        time: form.time,
+        reason: form.reason,
+      }, {
+        headers: { "Idempotency-Key": createIdempotencyKey("booking") },
+      });
       setSuccess(t("reception.book_success"));
-      setForm({ patientId: "", doctorId: "", departmentId: "", date: "", time: "", notes: "" });
+      setForm({ patientId: "", doctorId: "", departmentId: "", date: "", time: "", reason: "" });
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || t("reception.double_booking_error"));
+      setError(getApiErrorMessage(err, t("reception.double_booking_error")));
     } finally {
       setSubmitting(false);
     }
@@ -116,6 +124,12 @@ export default function ReceptionPage() {
               onChange={(e) => setForm({ ...form, time: e.target.value })}
               required
             />
+            <Input
+              label={t("reception.reason")}
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              required
+            />
             <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
               {submitting ? t("common.loading") : t("reception.book_appointment")}
             </Button>
@@ -133,5 +147,13 @@ export default function ReceptionPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedReceptionPage() {
+  return (
+    <ProtectedRoute roles={["admin", "receptionist", "user"]}>
+      <ReceptionPage />
+    </ProtectedRoute>
   );
 }

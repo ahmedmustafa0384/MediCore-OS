@@ -13,6 +13,12 @@ export function AuthProvider({ children }) {
     }
     return null;
   });
+  const [refreshToken, setRefreshToken] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem("clinic_refresh_token");
+    }
+    return null;
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,28 +29,46 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const login = useCallback(async (credentials) => {
-    const res = await api.post("/auth/login", credentials);
-    const { accessToken, user: userData } = res.data;
+    const res = await api.post("/user/login", credentials);
+    const { accessToken, refreshToken: refToken, user: userData } = res.data;
     sessionStorage.setItem("clinic_token", accessToken);
+    if (refToken) {
+      sessionStorage.setItem("clinic_refresh_token", refToken);
+      setRefreshToken(refToken);
+    }
     setToken(accessToken);
     setUser(userData);
     api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
     return userData;
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      const refToken = sessionStorage.getItem("clinic_refresh_token");
+      if (refToken) {
+        await api.post("/user/logout", { refreshToken: refToken });
+      }
+    } catch (e) {
+      // ignore logout errors
+    }
     sessionStorage.removeItem("clinic_token");
+    sessionStorage.removeItem("clinic_refresh_token");
     setToken(null);
+    setRefreshToken(null);
     setUser(null);
     delete api.defaults.headers.common["Authorization"];
   }, []);
 
   const refresh = useCallback(async () => {
-    const refreshToken = sessionStorage.getItem("clinic_refresh_token");
-    if (!refreshToken) throw new Error("No refresh token");
-    const res = await api.post("/auth/refresh", { refreshToken });
-    const { accessToken } = res.data;
+    const refToken = sessionStorage.getItem("clinic_refresh_token");
+    if (!refToken) throw new Error("No refresh token");
+    const res = await api.post("/user/refresh", { refreshToken: refToken });
+    const { accessToken, refreshToken: newRefToken } = res.data;
     sessionStorage.setItem("clinic_token", accessToken);
+    if (newRefToken) {
+      sessionStorage.setItem("clinic_refresh_token", newRefToken);
+      setRefreshToken(newRefToken);
+    }
     setToken(accessToken);
     api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
     return accessToken;
@@ -53,13 +77,14 @@ export function AuthProvider({ children }) {
   const value = {
     user,
     token,
+    refreshToken,
     loading,
     login,
     logout,
     refresh,
     isAuthenticated: !!token,
-    hasRole: (role) => user && user.role === role,
-    hasAnyRole: (roles) => user && roles.includes(user.role),
+    hasRole: (role) => user && user.role?.toLowerCase() === role.toLowerCase(),
+    hasAnyRole: (roles) => user && roles.map(r => r.toLowerCase()).includes(user.role?.toLowerCase()),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

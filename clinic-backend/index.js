@@ -55,6 +55,14 @@ const dashboardRouter = require("./router/dashoard");
 const bookingRouter = require("./router/booking");
 const medicationRouter = require("./router/medication");
 const dispenseRouter = require("./router/dispense");
+const patientRouter = require("./router/patient");
+const encounterRouter = require("./router/encounter");
+const prescriptionRouter = require("./router/prescription");
+const invoiceRouter = require("./router/invoice");
+const paymentRouter = require("./router/payment");
+const refundRouter = require("./router/refund");
+const insuranceClaimRouter = require("./router/insuranceClaim");
+const auditLogRouter = require("./router/auditLog");
 
 app.use("/user", authLimiter, userRouter);
 app.use("/department", departmentRouter);
@@ -62,6 +70,14 @@ app.use("/dashboard", dashboardRouter);
 app.use("/booking", bookingRouter);
 app.use("/medication", medicationRouter);
 app.use("/dispense", dispenseRouter);
+app.use("/patient", patientRouter);
+app.use("/encounter", encounterRouter);
+app.use("/prescription", prescriptionRouter);
+app.use("/invoice", invoiceRouter);
+app.use("/payment", paymentRouter);
+app.use("/refund", refundRouter);
+app.use("/insurance-claim", insuranceClaimRouter);
+app.use("/audit-log", auditLogRouter);
 
 // Global error handler - don't leak stack traces
 app.use((err, req, res, next) => {
@@ -82,6 +98,10 @@ db.authenticate()
     console.error("Unable to connect to the database:", err);
   });
 
-app.listen(process.env.PORT || 4000, () => {
-  console.log("Server is running on port " + (process.env.PORT || 4000));
-});
+if (process.env.NODE_ENV !== "test") {
+  app.listen(process.env.PORT || 4000, () => {
+    console.log("Server is running on port " + (process.env.PORT || 4000));
+  });
+}
+
+module.exports = app;

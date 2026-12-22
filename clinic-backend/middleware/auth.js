@@ -28,7 +28,7 @@ const auth = async (req, res, next) => {
 
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    if (!req.user || !roles.includes(req.user.role.toLowerCase())) {
       return res.status(403).json({ message: "Forbidden - Access Denied for this Role" });
     }
     next();

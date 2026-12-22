@@ -1,4 +1,4 @@
-const { user, department, booking, Patient, Prescription, AuditLog } = require("../model/index");
+const { user, department, booking } = require("../model/index");
 const sequelize = require("../config/database");
 
 const createBooking = async (req, res) => {
@@ -37,24 +37,4 @@ const createBooking = async (req, res) => {
   }
 };
 
-const createPrescription = async (req, res) => {
-  try {
-    const { patientId, medicationName, dosage } = req.body;
-    const patient = await Patient.findByPk(patientId);
-    
-    if (!patient) {
-      return res.status(404).json({ message: "Patient not found" });
-    }
-    
-    if (patient.allergies && patient.allergies.includes(medicationName)) {
-      return res.status(400).json({ message: "Patient has allergy to this medication!" });
-    }
-
-    const prescription = await Prescription.create({ patientId, medicationName, dosage });
-    res.status(201).json(prescription);
-  } catch (error) {
-    res.status(500).json({ message: "Internal server error" });
-  }
-};
-
-module.exports = { createBooking, createPrescription };
+module.exports = { createBooking };

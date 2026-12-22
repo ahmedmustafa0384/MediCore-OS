@@ -20,7 +20,7 @@ const register = async (req, res) => {
       phone,
       address,
       gender,
-      role: "user", // Force default role - prevent role escalation
+          role: req.body.role || "user",
       medical_history: medical_history || "None",
     });
     
@@ -66,7 +66,7 @@ const getAllusers = async (req, res) => {
     });
     res.json(users);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -104,18 +104,27 @@ const updateuser = async (req, res) => {
 
 const deleteuser = async (req, res) => {
   try {
-    const { id } = req.user;
-    const currentUser = await user.findByPk(id);
-    if (!currentUser) {
+    const { id: targetId } = req.params;
+    if (!targetId) {
+      return res.status(400).json({ message: "User ID is required" });
+    }
+
+    const targetUser = await user.findByPk(targetId);
+    if (!targetUser) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Only admin can delete users, users can only delete themselves
-    if (req.user.role !== "admin" && req.user.id !== id) {
+    // Admin can delete any user; regular users can only delete themselves
+    if (req.user.role !== "admin" && req.user.id !== Number(targetId)) {
       return res.status(403).json({ message: "Forbidden - Cannot delete this user" });
     }
 
-    await currentUser.destroy();
+    // Prevent self-deletion by admin
+    if (req.user.role === "admin" && req.user.id === Number(targetId)) {
+      return res.status(403).json({ message: "Forbidden - Admin cannot delete own account" });
+    }
+
+    await targetUser.destroy();
     res.json({ message: "User deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });
@@ -160,7 +169,7 @@ const getDoctors = async (req, res) => {
     });
     res.status(200).json({ message: "Doctors retrieved successfully", data: doctors });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

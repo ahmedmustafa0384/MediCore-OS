@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import { useTranslation } from "next-i18next";
+import { getApiErrorMessage } from "@/api/api";
+import { useTranslation } from "react-i18next";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -14,8 +15,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const pathname = usePathname();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation("auth");
   const { login } = useAuth();
 
   const redirect = "/";
@@ -25,10 +25,18 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login({ email, password });
-      router.push(redirect);
+      const userData = await login({ email, password });
+      const roleRoutes = {
+        admin: "/admin",
+        doctor: "/doctor",
+        pharmacist: "/pharmacy",
+        billing: "/billing",
+        user: "/patient",
+        receptionist: "/reception",
+      };
+      router.push(roleRoutes[userData?.role?.toLowerCase()] || redirect);
     } catch (err) {
-      setError(err.response?.data?.message || t("auth.invalid_credentials"));
+      setError(getApiErrorMessage(err, t("auth.invalid_credentials")));
     } finally {
       setLoading(false);
     }

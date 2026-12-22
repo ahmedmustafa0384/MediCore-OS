@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { getApiErrorMessage } from "@/api/api";
 
-export default function DoctorPage() {
+function DoctorPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("doctor");
   const [patients, setPatients] = useState([]);
   const [encounters, setEncounters] = useState([]);
   const [medications, setMedications] = useState([]);
-  [form, setForm] = useState({ patientId: "", diagnosis: "", allergies: "", medication: "", dosage: "", notes: "" });
-  [loading, setLoading] = useState(true);
+  const [form, setForm] = useState({ patientId: "", diagnosis: "", allergies: "", medication: "", dosage: "", notes: "" });
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -31,15 +32,15 @@ export default function DoctorPage() {
   async function loadData() {
     try {
       const [pts, enc, meds] = await Promise.all([
-        api.get("/patients"),
-        api.get("/encounters"),
-        api.get("/medications"),
+        api.get("/patient"),
+        api.get("/encounter"),
+        api.get("/medication/medications"),
       ]);
       setPatients(pts.data || []);
       setEncounters(enc.data || []);
       setMedications(meds.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -50,11 +51,25 @@ export default function DoctorPage() {
     setError("");
     setSubmitting(true);
     try {
-      await api.post("/encounters", form);
+      await api.post("/encounter", {
+        patientId: Number(form.patientId),
+        encounterDate: new Date().toISOString(),
+        diagnosis: form.diagnosis,
+        notes: form.notes,
+        chiefComplaint: form.allergies,
+      });
+      if (form.medication && form.dosage) {
+        const medication = medications.find((item) => String(item.id) === String(form.medication));
+        await api.post("/prescription", {
+          patientId: Number(form.patientId),
+          medicationName: medication?.name || String(form.medication),
+          dosage: form.dosage,
+        });
+      }
       setSuccess(t("doctor.record_saved"));
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setSubmitting(false);
     }
@@ -122,5 +137,13 @@ export default function DoctorPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedDoctorPage() {
+  return (
+    <ProtectedRoute roles={["admin", "doctor"]}>
+      <DoctorPage />
+    </ProtectedRoute>
   );
 }

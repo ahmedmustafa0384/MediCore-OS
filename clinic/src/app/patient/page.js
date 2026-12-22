@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import Button from "@/components/ui/Button";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { getApiErrorMessage } from "@/api/api";
 
-export default function PatientPage() {
+function PatientPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("patient");
   const [appointments, setAppointments] = useState([]);
@@ -24,14 +25,11 @@ export default function PatientPage() {
 
   async function loadData() {
     try {
-      const [appts, rx] = await Promise.all([
-        api.get("/bookings/patient"),
-        api.get("/prescriptions/patient"),
-      ]);
-      setAppointments(appts.data || []);
+      const rx = await api.get("/prescription");
+      setAppointments([]);
       setPrescriptions(rx.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -83,5 +81,13 @@ export default function PatientPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedPatientPage() {
+  return (
+    <ProtectedRoute roles={["user", "admin"]}>
+      <PatientPage />
+    </ProtectedRoute>
   );
 }

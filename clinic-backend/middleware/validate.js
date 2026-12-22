@@ -10,6 +10,7 @@ const registerSchema = Joi.object({
   birthday: Joi.date().optional(),
   medical_history: Joi.string().optional(),
   departmentId: Joi.number().integer().optional(),
+  role: Joi.string().valid("admin", "user", "doctor", "pharmacist", "billing").optional(),
 });
 
 const loginSchema = Joi.object({
@@ -56,8 +57,8 @@ const batchSchema = Joi.object({
 });
 
 const invoiceSchema = Joi.object({
-  patientId: Joi.number().integer().required(),
-  totalAmount: Joi.number().min(0).required(),
+  patientId: Joi.number().integer().optional(),
+  totalAmount: Joi.number().min(0).optional(),
   status: Joi.string().valid("open", "closed", "refunded").optional(),
 });
 

@@ -13,6 +13,8 @@ const InsuranceClaim = require("./insuranceClaim");
 const Payment = require("./payment");
 const Refund = require("./refund");
 const IdempotencyKey = require("./idempotencyKey");
+const RefreshToken = require("./refreshToken");
+const Encounter = require("./encounter");
 
 // --- علاقات المستخدم والقسم ---
 user.belongsTo(department, { foreignKey: "departmentId", as: "department" });
@@ -28,8 +30,8 @@ Patient.hasMany(Prescription, { foreignKey: "patientId" });
 Prescription.belongsTo(Patient, { foreignKey: "patientId" });
 
 // --- علاقات الأدوية ---
-ActiveIngredient.hasMany(Medication, { foreignKey: "activeIngredientId" });
-Medication.belongsTo(ActiveIngredient, { foreignKey: "activeIngredientId" });
+ActiveIngredient.hasMany(Medication, { foreignKey: "activeIngredientId", as: "medications" });
+Medication.belongsTo(ActiveIngredient, { foreignKey: "activeIngredientId", as: "activeIngredient" });
 Medication.hasMany(MedicationBatch, { foreignKey: "medicationId" });
 MedicationBatch.belongsTo(Medication, { foreignKey: "medicationId" });
 
@@ -42,6 +44,18 @@ Invoice.hasMany(Payment, { foreignKey: "invoiceId" });
 Payment.belongsTo(Invoice, { foreignKey: "invoiceId" });
 Invoice.hasMany(Refund, { foreignKey: "invoiceId" });
 Refund.belongsTo(Invoice, { foreignKey: "invoiceId" });
+
+// --- علاقات التوكن المجدد ---
+user.hasMany(RefreshToken, { foreignKey: "userId", as: "refreshTokens" });
+RefreshToken.belongsTo(user, { foreignKey: "userId", as: "user" });
+
+// --- علاقات المقابلة الطبية (Encounter) ---
+Patient.hasMany(Encounter, { foreignKey: "patientId", as: "encounters" });
+Encounter.belongsTo(Patient, { foreignKey: "patientId", as: "patient" });
+user.hasMany(Encounter, { foreignKey: "doctorId", as: "doctorEncounters" });
+Encounter.belongsTo(user, { foreignKey: "doctorId", as: "doctor" });
+department.hasMany(Encounter, { foreignKey: "departmentId", as: "departmentEncounters" });
+Encounter.belongsTo(department, { foreignKey: "departmentId", as: "department" });
 
 module.exports = {
   user,
@@ -59,4 +73,6 @@ module.exports = {
   Payment,
   Refund,
   IdempotencyKey,
+  RefreshToken,
+  Encounter,
 };

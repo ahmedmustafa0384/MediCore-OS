@@ -2,6 +2,28 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
+    // Create departments table FIRST since other tables reference it
+    await queryInterface.createTable("departments", {
+      id: {
+        allowNull: false,
+        autoIncrement: true,
+        primaryKey: true,
+        type: Sequelize.INTEGER,
+      },
+      name: {
+        type: Sequelize.STRING,
+        allowNull: false,
+      },
+      createdAt: {
+        allowNull: false,
+        type: Sequelize.DATE,
+      },
+      updatedAt: {
+        allowNull: false,
+        type: Sequelize.DATE,
+      },
+    });
+
     await queryInterface.createTable("users", {
       id: {
         allowNull: false,
@@ -57,27 +79,6 @@ module.exports = {
         },
         onUpdate: "CASCADE",
         onDelete: "SET NULL",
-      },
-      createdAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-      },
-      updatedAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-      },
-    });
-
-    await queryInterface.createTable("departments", {
-      id: {
-        allowNull: false,
-        autoIncrement: true,
-        primaryKey: true,
-        type: Sequelize.INTEGER,
-      },
-      name: {
-        type: Sequelize.STRING,
-        allowNull: false,
       },
       createdAt: {
         allowNull: false,
@@ -282,12 +283,11 @@ module.exports = {
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.removeIndex("bookings", "unique_doctor_date_time");
     await queryInterface.dropTable("audit_logs");
     await queryInterface.dropTable("prescriptions");
     await queryInterface.dropTable("bookings");
     await queryInterface.dropTable("patients");
-    await queryInterface.dropTable("departments");
     await queryInterface.dropTable("users");
+    await queryInterface.dropTable("departments");
   },
 };

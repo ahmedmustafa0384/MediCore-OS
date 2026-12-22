@@ -2,27 +2,28 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { createIdempotencyKey, getApiErrorMessage } from "@/api/api";
 
-export default function BillingPage() {
+function BillingPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("billing");
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
   const [claims, setClaims] = useState([]);
   const [refunds, setRefunds] = useState([]);
-  [form, setForm] = useState({ patientId: "", amount: "", insuranceId: "" });
-  [loading, setLoading] = useState(true);
-  [submitting, setSubmitting] = useState(false);
-  [error, setError] = useState("");
-  [success, setSuccess] = useState("");
+  const [form, setForm] = useState({ patientId: "", amount: "", insuranceId: "" });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     if (!hasRole("ADMIN") && !hasRole("BILLING")) return;
@@ -32,17 +33,17 @@ export default function BillingPage() {
   async function loadData() {
     try {
       const [inv, pay, clm, ref] = await Promise.all([
-        api.get("/invoices"),
-        api.get("/payments"),
-        api.get("/insurance-claims"),
-        api.get("/refunds"),
+        api.get("/invoice"),
+        api.get("/payment"),
+        api.get("/insurance-claim"),
+        api.get("/refund"),
       ]);
       setInvoices(inv.data || []);
       setPayments(pay.data || []);
       setClaims(clm.data || []);
       setRefunds(ref.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -53,12 +54,18 @@ export default function BillingPage() {
     setError("");
     setSubmitting(true);
     try {
-      await api.post("/invoices", form);
+      await api.post("/invoice", {
+        patientId: Number(form.patientId),
+        totalAmount: Number(form.amount),
+        status: "open",
+      }, {
+        headers: { "Idempotency-Key": createIdempotencyKey("invoice") },
+      });
       setSuccess(t("billing.payment_success"));
       setForm({ patientId: "", amount: "", insuranceId: "" });
       loadData();
     } catch (err) {
-      setError(err.response?.data?.message || t("billing.invoice_closed_error"));
+      setError(getApiErrorMessage(err, t("billing.invoice_closed_error")));
     } finally {
       setSubmitting(false);
     }
@@ -120,5 +127,13 @@ export default function BillingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedBillingPage() {
+  return (
+    <ProtectedRoute roles={["admin", "billing"]}>
+      <BillingPage />
+    </ProtectedRoute>
   );
 }

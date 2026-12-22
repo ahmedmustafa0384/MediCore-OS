@@ -7,6 +7,15 @@ const Ledger = sequelize.define("ledger", {
   amount: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
   type: { type: DataTypes.ENUM("debit", "credit"), allowNull: false },
   reference: { type: DataTypes.STRING, allowNull: true },
+}, {
+  hooks: {
+    beforeUpdate: (instance) => {
+      throw new Error("Ledger entries are immutable and cannot be updated");
+    },
+    beforeDestroy: (instance) => {
+      throw new Error("Ledger entries are immutable and cannot be deleted");
+    },
+  },
 });
 
 module.exports = Ledger;

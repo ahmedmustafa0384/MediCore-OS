@@ -2,19 +2,20 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useTranslation } from "next-i18next";
+import { useTranslation } from "react-i18next";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import SearchableTable from "@/components/ui/SearchableTable";
 import SkeletonLoader from "@/components/ui/SkeletonLoader";
 import ErrorAlert from "@/components/ui/ErrorAlert";
-import api from "@/api/api";
+import api, { getApiErrorMessage } from "@/api/api";
 
-export default function AdminPage() {
+function AdminPage() {
   const { user, hasRole } = useAuth();
   const { t } = useTranslation("admin");
-  [auditLogs, setAuditLogs] = useState([]);
-  [users, setUsers] = useState([]);
-  [loading, setLoading] = useState(true);
-  [error, setError] = useState("");
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (!hasRole("ADMIN")) return;
@@ -24,13 +25,13 @@ export default function AdminPage() {
   async function loadData() {
     try {
       const [logs, usrs] = await Promise.all([
-        api.get("/audit-logs"),
-        api.get("/users"),
+        api.get("/audit-log"),
+        api.get("/user/getallusers"),
       ]);
-      setAuditLogs(logs.data || []);
+      setAuditLogs(logs.data?.auditLogs || logs.data || []);
       setUsers(usrs.data || []);
     } catch (err) {
-      setError(err.response?.data?.message || t("common.error"));
+      setError(getApiErrorMessage(err, t("common.error")));
     } finally {
       setLoading(false);
     }
@@ -78,5 +79,13 @@ export default function AdminPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ProtectedAdminPage() {
+  return (
+    <ProtectedRoute roles={["admin"]}>
+      <AdminPage />
+    </ProtectedRoute>
   );
 }

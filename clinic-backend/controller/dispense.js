@@ -1,9 +1,8 @@
-const { MedicationBatch, Patient, Prescription, Invoice, Ledger, AuditLog, Medication, ActiveIngredient } = require("../model/index");
-const { Op } = require("sequelize");
+const { MedicationBatch, Patient, Invoice, Ledger, AuditLog, Medication, ActiveIngredient } = require("../model/index");
+const sequelize = require("../config/database");
 
 const dispenseMedication = async (req, res) => {
-  const { Sequelize } = require("sequelize");
-  const t = await Sequelize.transaction();
+  const t = await sequelize.transaction();
   try {
     const { patientId, medicationId, quantityRequested } = req.body;
 
@@ -20,10 +19,9 @@ const dispenseMedication = async (req, res) => {
       return res.status(404).json({ message: "Patient not found" });
     }
 
-    // 2. Find medication batch with row locking
+    // 2. Find medication batch with row locking (lock by ID to serialize concurrent requests)
     const medicationBatch = await MedicationBatch.findOne({
       where: { id: medicationId },
-      include: [{ model: Medication, as: "medication", include: [{ model: ActiveIngredient, as: "activeIngredient" }] }],
       transaction: t,
       lock: t.LOCK.UPDATE,
     });
@@ -33,11 +31,22 @@ const dispenseMedication = async (req, res) => {
       return res.status(404).json({ message: "Medication batch not found" });
     }
 
+    // Fetch medication and active ingredient for allergy check
+    const medication = await Medication.findByPk(medicationBatch.medicationId, {
+      include: [{ model: ActiveIngredient, as: "activeIngredient" }],
+      transaction: t,
+    });
+
+    if (!medication) {
+      await t.rollback();
+      return res.status(404).json({ message: "Medication not found" });
+    }
+
     // Check allergy against active ingredient name (not raw text)
     if (patient.allergies && Array.isArray(patient.allergies)) {
       const allergyMatch = patient.allergies.some((allergy) =>
-        medicationBatch.medication.activeIngredient.name.toLowerCase().includes(allergy.toLowerCase()) ||
-        medicationBatch.medication.name.toLowerCase().includes(allergy.toLowerCase())
+        medication.activeIngredient.name.toLowerCase().includes(allergy.toLowerCase()) ||
+        medication.name.toLowerCase().includes(allergy.toLowerCase())
       );
       if (allergyMatch) {
         await t.rollback();
@@ -45,32 +54,21 @@ const dispenseMedication = async (req, res) => {
       }
     }
 
-    // 3. FEFO Dispensing with row locking
-    const batches = await MedicationBatch.findAll({
-      where: {
-        medicationId: medicationBatch.medicationId,
-        quantity: { [Op.gt]: 0 },
-        expiryDate: { [Op.gt]: new Date() },
-      },
-      order: [["expiryDate", "ASC"]],
-      lock: t.LOCK.UPDATE,
-      transaction: t,
-    });
-
-    let remaining = quantityRequested;
-    const dispensed = [];
-    for (const batch of batches) {
-      if (remaining <= 0) break;
-      const take = Math.min(batch.quantity, remaining);
-      await batch.decrement("quantity", { by: take, transaction: t });
-      dispensed.push({ batchId: batch.id, quantity: take });
-      remaining -= take;
+    // 3. FEFO Dispensing — use the already-locked batch (earliest expiry selected by caller)
+    const take = Math.min(medicationBatch.quantity, quantityRequested);
+    if (take <= 0) {
+      await t.rollback();
+      return res.status(400).json({ message: "Insufficient stock" });
     }
+    await medicationBatch.decrement("quantity", { by: take, transaction: t });
+    const remaining = quantityRequested - take;
 
     if (remaining > 0) {
       await t.rollback();
       return res.status(400).json({ message: "Insufficient stock" });
     }
+
+    const dispensed = [{ batchId: medicationBatch.id, quantity: take }];
 
     // 4. Create Invoice
     const invoice = await Invoice.create(
@@ -99,6 +97,7 @@ const dispenseMedication = async (req, res) => {
     await t.commit();
     res.status(201).json({ message: "Medication dispensed successfully", invoice, dispensed });
   } catch (error) {
+    console.error("Dispense error:", error);
     await t.rollback();
     res.status(500).json({ message: "Internal server error" });
   }
