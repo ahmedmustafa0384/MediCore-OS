@@ -7,7 +7,7 @@ const createMedication = async (req, res) => {
     const medication = await Medication.create({ sku, barcode, name, activeIngredientId });
     res.status(201).json(medication);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -16,7 +16,7 @@ const getMedications = async (req, res) => {
     const medications = await Medication.findAll({ include: ActiveIngredient });
     res.json(medications);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -26,7 +26,7 @@ const createBatch = async (req, res) => {
     const batch = await MedicationBatch.create({ medicationId, batchNumber, expiryDate, quantity });
     res.status(201).json(batch);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

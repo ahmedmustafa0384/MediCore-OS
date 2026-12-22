@@ -33,23 +33,27 @@ const createBooking = async (req, res) => {
     res.status(201).json({ message: "Booking created successfully", newBooking });
   } catch (error) {
     await t.rollback();
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
 const createPrescription = async (req, res) => {
   try {
-    const { patientId, medicationName } = req.body;
+    const { patientId, medicationName, dosage } = req.body;
     const patient = await Patient.findByPk(patientId);
     
-    if (patient.allergies.includes(medicationName)) {
+    if (!patient) {
+      return res.status(404).json({ message: "Patient not found" });
+    }
+    
+    if (patient.allergies && patient.allergies.includes(medicationName)) {
       return res.status(400).json({ message: "Patient has allergy to this medication!" });
     }
 
-    const prescription = await Prescription.create(req.body);
+    const prescription = await Prescription.create({ patientId, medicationName, dosage });
     res.status(201).json(prescription);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

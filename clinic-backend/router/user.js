@@ -18,6 +18,6 @@ router.post("/register", validate(registerSchema), register);
 router.put("/update", auth, updateuser);
 router.delete("/delete", auth, deleteuser);
 router.post("/add-doctor", auth, authorizeRoles("admin"), validate(doctorSchema), addDoctor);
-router.get("/doctors", getDoctors);
+router.get("/doctors", auth, getDoctors);
 
 module.exports = router;

@@ -105,16 +105,9 @@ module.exports = {
         type: Sequelize.DATE,
       },
     });
-
-    // Unique index for double booking prevention
-    await queryInterface.addIndex("bookings", ["doctorid", "date", "time"], {
-      unique: true,
-      name: "unique_doctor_date_time",
-    });
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.removeIndex("bookings", "unique_doctor_date_time");
     await queryInterface.dropTable("medication_batches");
     await queryInterface.dropTable("medications");
     await queryInterface.dropTable("active_ingredients");

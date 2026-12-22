@@ -1,4 +1,4 @@
-const { MedicationBatch, Patient, Prescription, Invoice, Ledger, AuditLog, Medication } = require("../model/index");
+const { MedicationBatch, Patient, Prescription, Invoice, Ledger, AuditLog, Medication, ActiveIngredient } = require("../model/index");
 const { Op } = require("sequelize");
 
 const dispenseMedication = async (req, res) => {
@@ -7,16 +7,23 @@ const dispenseMedication = async (req, res) => {
   try {
     const { patientId, medicationId, quantityRequested } = req.body;
 
-    // 1. Check patient allergies
+    // Authorization: only pharmacist or admin can dispense
+    if (!["pharmacist", "admin"].includes(req.user.role)) {
+      await t.rollback();
+      return res.status(403).json({ message: "Forbidden - Only pharmacists can dispense medication" });
+    }
+
+    // 1. Check patient exists
     const patient = await Patient.findByPk(patientId, { transaction: t });
     if (!patient) {
       await t.rollback();
       return res.status(404).json({ message: "Patient not found" });
     }
 
+    // 2. Find medication batch with row locking
     const medicationBatch = await MedicationBatch.findOne({
       where: { id: medicationId },
-      include: [{ model: Medication, as: "medication" }],
+      include: [{ model: Medication, as: "medication", include: [{ model: ActiveIngredient, as: "activeIngredient" }] }],
       transaction: t,
       lock: t.LOCK.UPDATE,
     });
@@ -26,13 +33,19 @@ const dispenseMedication = async (req, res) => {
       return res.status(404).json({ message: "Medication batch not found" });
     }
 
-    // Check allergy against active ingredient / medication name
-    if (patient.allergies && patient.allergies.includes(medicationBatch.medication.name)) {
-      await t.rollback();
-      return res.status(400).json({ message: "Patient has allergy to this medication" });
+    // Check allergy against active ingredient name (not raw text)
+    if (patient.allergies && Array.isArray(patient.allergies)) {
+      const allergyMatch = patient.allergies.some((allergy) =>
+        medicationBatch.medication.activeIngredient.name.toLowerCase().includes(allergy.toLowerCase()) ||
+        medicationBatch.medication.name.toLowerCase().includes(allergy.toLowerCase())
+      );
+      if (allergyMatch) {
+        await t.rollback();
+        return res.status(400).json({ message: "Patient has allergy to this medication" });
+      }
     }
 
-    // 2. FEFO Dispensing with row locking
+    // 3. FEFO Dispensing with row locking
     const batches = await MedicationBatch.findAll({
       where: {
         medicationId: medicationBatch.medicationId,
@@ -59,19 +72,19 @@ const dispenseMedication = async (req, res) => {
       return res.status(400).json({ message: "Insufficient stock" });
     }
 
-    // 3. Create Invoice
+    // 4. Create Invoice
     const invoice = await Invoice.create(
       { patientId, totalAmount: 0, status: "open" },
       { transaction: t }
     );
 
-    // 4. Ledger entry (immutable)
+    // 5. Ledger entry (immutable)
     await Ledger.create(
       { invoiceId: invoice.id, amount: 0, type: "debit", reference: "dispense" },
       { transaction: t }
     );
 
-    // 5. Audit Log
+    // 6. Audit Log
     await AuditLog.create(
       {
         entity: "medication_batch",
@@ -87,7 +100,7 @@ const dispenseMedication = async (req, res) => {
     res.status(201).json({ message: "Medication dispensed successfully", invoice, dispensed });
   } catch (error) {
     await t.rollback();
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

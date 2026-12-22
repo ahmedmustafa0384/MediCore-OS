@@ -7,19 +7,23 @@ const idempotencyMiddleware = async (req, res, next) => {
     return res.status(400).json({ message: "Idempotency-Key header is required for this operation" });
   }
 
-  const existing = await IdempotencyKey.findOne({ where: { key } });
-  if (existing) {
-    return res.status(409).json({ message: "Request already processed", result: existing.response });
+  try {
+    const existing = await IdempotencyKey.findOne({ where: { key } });
+    if (existing) {
+      return res.status(409).json({ message: "Request already processed", result: existing.response });
+    }
+
+    // Wrap res.json to capture the response
+    const originalJson = res.json;
+    res.json = function (body) {
+      IdempotencyKey.create({ key, response: body }).catch(() => {});
+      originalJson.call(this, body);
+    };
+
+    next();
+  } catch (error) {
+    return res.status(500).json({ message: "Internal server error" });
   }
-
-  // Wrap res.json to capture the response
-  const originalJson = res.json;
-  res.json = function (body) {
-    IdempotencyKey.create({ key, response: body }).catch(() => {});
-    originalJson.call(this, body);
-  };
-
-  next();
 };
 
 module.exports = idempotencyMiddleware;

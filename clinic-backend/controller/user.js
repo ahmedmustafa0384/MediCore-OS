@@ -20,12 +20,13 @@ const register = async (req, res) => {
       phone,
       address,
       gender,
+      role: "user", // Force default role - prevent role escalation
       medical_history: medical_history || "None",
     });
     
     res.status(201).json({ message: "User registered successfully", user: { id: newUser.id, name: newUser.name, email: newUser.email } });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -54,7 +55,7 @@ const login = async (req, res) => {
       user: { id: foundUser.id, name: foundUser.name, email: foundUser.email, role: foundUser.role },
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -69,23 +70,55 @@ const getAllusers = async (req, res) => {
   }
 };
 
+const ALLOWED_UPDATE_FIELDS = ["name", "phone", "address", "gender", "birthday", "medical_history"];
+
 const updateuser = async (req, res) => {
   try {
     const { id } = req.user;
-    await user.update(req.body, { where: { id } });
+    const currentUser = await user.findByPk(id);
+    if (!currentUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Mass assignment protection: only allow specific fields
+    const updateData = {};
+    for (const field of ALLOWED_UPDATE_FIELDS) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    // Prevent role escalation via mass assignment
+    if (req.body.role && req.body.role !== currentUser.role) {
+      if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden - Cannot change role" });
+      }
+    }
+
+    await currentUser.update(updateData);
     res.json({ message: "User updated successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
 const deleteuser = async (req, res) => {
   try {
     const { id } = req.user;
-    await user.destroy({ where: { id } });
+    const currentUser = await user.findByPk(id);
+    if (!currentUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Only admin can delete users, users can only delete themselves
+    if (req.user.role !== "admin" && req.user.id !== id) {
+      return res.status(403).json({ message: "Forbidden - Cannot delete this user" });
+    }
+
+    await currentUser.destroy();
     res.json({ message: "User deleted successfully" });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 
@@ -112,9 +145,9 @@ const addDoctor = async (req, res) => {
       medical_history: "N/A",
     });
 
-    res.status(201).json({ message: "Doctor added successfully", doctor });
+    res.status(201).json({ message: "Doctor added successfully", doctor: { id: doctor.id, name: doctor.name, email: doctor.email } });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: "Internal server error" });
   }
 };
 

@@ -41,6 +41,32 @@ const departmentSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
 });
 
+const medicationSchema = Joi.object({
+  sku: Joi.string().min(3).max(50).required(),
+  barcode: Joi.string().min(3).max(50).required(),
+  name: Joi.string().min(2).max(100).required(),
+  activeIngredientId: Joi.number().integer().required(),
+});
+
+const batchSchema = Joi.object({
+  medicationId: Joi.number().integer().required(),
+  batchNumber: Joi.string().min(2).max(50).required(),
+  expiryDate: Joi.date().iso().required(),
+  quantity: Joi.number().integer().min(0).required(),
+});
+
+const invoiceSchema = Joi.object({
+  patientId: Joi.number().integer().required(),
+  totalAmount: Joi.number().min(0).required(),
+  status: Joi.string().valid("open", "closed", "refunded").optional(),
+});
+
+const dispenseSchema = Joi.object({
+  patientId: Joi.number().integer().required(),
+  medicationId: Joi.number().integer().required(),
+  quantityRequested: Joi.number().integer().min(1).required(),
+});
+
 const validate = (schema) => {
   return (req, res, next) => {
     const { error } = schema.validate(req.body, { abortEarly: false });
@@ -59,4 +85,8 @@ module.exports = {
   doctorSchema,
   bookingSchema,
   departmentSchema,
+  medicationSchema,
+  batchSchema,
+  invoiceSchema,
+  dispenseSchema,
 };
