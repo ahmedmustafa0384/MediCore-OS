@@ -1,4 +1,4 @@
-const { user, department, booking } = require("../model/index");
+const { user, department, booking, AuditLog } = require("../model/index");
 const sequelize = require("../config/database");
 
 const createBooking = async (req, res) => {

@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children, roles }) {
       router.push("/login");
       return;
     }
-    if (roles && roles.length && !roles.includes(user.role)) {
+    if (roles && roles.length && !roles.map(r => r.toLowerCase()).includes(user.role?.toLowerCase())) {
       router.push("/unauthorized");
       return;
     }
@@ -34,7 +34,7 @@ export default function ProtectedRoute({ children, roles }) {
 
   if (!isAuthenticated) return null;
 
-  if (roles && roles.length && !roles.includes(user.role)) return null;
+  if (roles && roles.length && !roles.map(r => r.toLowerCase()).includes(user.role?.toLowerCase())) return null;
 
   return <>{children}</>;
 }

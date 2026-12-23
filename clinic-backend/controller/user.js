@@ -11,6 +11,21 @@ const register = async (req, res) => {
       return res.status(400).json({ message: "This email is already registered" });
     }
     
+    // Prevent role escalation: only authenticated admin can specify a role other than "user"
+    let assignedRole = "user";
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      try {
+        const token = authHeader.split(" ")[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.role === "admin" && req.body.role) {
+          assignedRole = req.body.role;
+        }
+      } catch (err) {
+        // invalid token ignored for registration
+      }
+    }
+
     const hashpassword = await bcryptjs.hash(password, 10);
     const newUser = await user.create({
       name,
@@ -20,11 +35,11 @@ const register = async (req, res) => {
       phone,
       address,
       gender,
-          role: req.body.role || "user",
+      role: assignedRole,
       medical_history: medical_history || "None",
     });
     
-    res.status(201).json({ message: "User registered successfully", user: { id: newUser.id, name: newUser.name, email: newUser.email } });
+    res.status(201).json({ message: "User registered successfully", user: { id: newUser.id, name: newUser.name, email: newUser.email, role: newUser.role } });
   } catch (error) {
     res.status(500).json({ message: "Internal server error" });
   }

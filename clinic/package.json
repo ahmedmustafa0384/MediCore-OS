@@ -17,9 +17,10 @@
     "react-i18next": "^16.5.3"
   },
   "devDependencies": {
-    "@types/node": "25.5.0",
-    "@types/react": "19.2.14",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
     "eslint": "^9",
-    "eslint-config-next": "16.0.1"
+    "eslint-config-next": "16.0.1",
+    "typescript": "^7.1.2"
   }
 }

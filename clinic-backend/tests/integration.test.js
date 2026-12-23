@@ -18,37 +18,18 @@ beforeAll(async () => {
   await db.sync({ force: true });
   // Migrations are run via sequelize-cli for production; tests use sync for clean state
 
-  // Create admin user
-    const adminReg = await request(app).post("/user/register").send({
+  // Seed admin user directly (register forces role "user" for unauthenticated requests)
+  const { user: UserModel } = require("../model/index");
+  const bcryptjs = require("bcryptjs");
+  const adminUser = await UserModel.create({
     name: "Admin User",
     email: "admin@clinic.com",
-    password: "Admin123!",
+    password: await bcryptjs.hash("Admin123!", 10),
     phone: "01234567890",
     address: "Cairo",
     gender: "male",
     role: "admin",
-  });
-
-  // Create doctor user
-  await request(app).post("/user/register").send({
-    name: "Doctor User",
-    email: "doctor@clinic.com",
-    password: "Doctor123!",
-    phone: "01234567891",
-    address: "Cairo",
-    gender: "female",
-    role: "doctor",
-  });
-
-  // Create pharmacist user
-  await request(app).post("/user/register").send({
-    name: "Pharmacist User",
-    email: "pharmacist@clinic.com",
-    password: "Pharm123!",
-    phone: "01234567892",
-    address: "Cairo",
-    gender: "male",
-    role: "pharmacist",
+    medical_history: "None",
   });
 
   // Login admin
@@ -57,6 +38,32 @@ beforeAll(async () => {
     password: "Admin123!",
   });
   adminToken = adminLogin.body.accessToken;
+
+  // Register doctor via authenticated admin (role escalation allowed for admin)
+  await request(app).post("/user/register")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({
+      name: "Doctor User",
+      email: "doctor@clinic.com",
+      password: "Doctor123!",
+      phone: "01234567891",
+      address: "Cairo",
+      gender: "female",
+      role: "doctor",
+    });
+
+  // Register pharmacist via authenticated admin
+  await request(app).post("/user/register")
+    .set("Authorization", `Bearer ${adminToken}`)
+    .send({
+      name: "Pharmacist User",
+      email: "pharmacist@clinic.com",
+      password: "Pharm123!",
+      phone: "01234567892",
+      address: "Cairo",
+      gender: "male",
+      role: "pharmacist",
+    });
 
   // Login doctor
   const doctorLogin = await request(app).post("/user/login").send({

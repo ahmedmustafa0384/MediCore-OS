@@ -19,14 +19,17 @@ function PatientPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!hasRole("PATIENT")) return;
+    if (!hasRole("user")) return;
     loadData();
   }, [user, hasRole]);
 
   async function loadData() {
     try {
-      const rx = await api.get("/prescription");
-      setAppointments([]);
+      const [bookings, rx] = await Promise.all([
+        api.get("/booking"),
+        api.get("/prescription"),
+      ]);
+      setAppointments(bookings.data || []);
       setPrescriptions(rx.data || []);
     } catch (err) {
       setError(getApiErrorMessage(err, t("common.error")));
@@ -36,16 +39,16 @@ function PatientPage() {
   }
 
   const apptColumns = [
-    { key: "doctorName", label: t("reception.doctor") },
+    { key: "doctorid", label: t("reception.doctor") },
     { key: "date", label: t("reception.date") },
     { key: "time", label: t("reception.time") },
-    { key: "status", label: t("reception.status") },
+    { key: "state", label: t("reception.status") },
   ];
 
   const rxColumns = [
     { key: "medicationName", label: t("doctor.medication") },
     { key: "dosage", label: t("doctor.dosage") },
-    { key: "status", label: t("billing.status") },
+    { key: "id", label: t("billing.status") },
   ];
 
   return (

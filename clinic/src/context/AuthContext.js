@@ -28,6 +28,21 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, [token]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      sessionStorage.removeItem("clinic_token");
+      sessionStorage.removeItem("clinic_refresh_token");
+      setToken(null);
+      setRefreshToken(null);
+      setUser(null);
+      delete api.defaults.headers.common["Authorization"];
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("clinic:session-expired", handleSessionExpired);
+      return () => window.removeEventListener("clinic:session-expired", handleSessionExpired);
+    }
+  }, []);
+
   const login = useCallback(async (credentials) => {
     const res = await api.post("/user/login", credentials);
     const { accessToken, refreshToken: refToken, user: userData } = res.data;

@@ -3,8 +3,18 @@ const Joi = require("joi");
 const registerSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
   email: Joi.string().email().required(),
-  password: Joi.string().min(6).required(),
-  phone: Joi.string().pattern(/^\d{10,15}$/).required(),
+  password: Joi.string()
+    .min(6)
+    .max(100)
+    .required()
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,100}$/)
+    .messages({
+      "string.pattern.base":
+        "Password must contain at least one lowercase letter, one uppercase letter, and one number.",
+    }),
+  phone: Joi.string().pattern(/^\d{11}$/).required().messages({
+    "string.pattern.base": "Phone number must be 11 digits",
+  }),
   address: Joi.string().required(),
   gender: Joi.string().valid("male", "female").required(),
   birthday: Joi.date().optional(),
@@ -21,8 +31,18 @@ const loginSchema = Joi.object({
 const doctorSchema = Joi.object({
   name: Joi.string().min(2).max(100).required(),
   email: Joi.string().email().required(),
-  password: Joi.string().min(6).required(),
-  phone: Joi.string().pattern(/^\d{10,15}$/).required(),
+  password: Joi.string()
+    .min(6)
+    .max(100)
+    .required()
+    .pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,100}$/)
+    .messages({
+      "string.pattern.base":
+        "Password must contain at least one lowercase letter, one uppercase letter, and one number.",
+    }),
+  phone: Joi.string().pattern(/^\d{11}$/).required().messages({
+    "string.pattern.base": "Phone number must be 11 digits",
+  }),
   address: Joi.string().required(),
   gender: Joi.string().valid("male", "female").required(),
   birthday: Joi.date().optional(),

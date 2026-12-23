@@ -79,7 +79,8 @@ AxiosInstance.interceptors.response.use(
           sessionStorage.removeItem("clinic_token");
           sessionStorage.removeItem("clinic_refresh_token");
           if (typeof window !== "undefined") {
-            window.location.href = "/login";
+            // Avoid forcing navigation during SSR; let the UI handle redirect
+            try { window.dispatchEvent(new CustomEvent("clinic:session-expired")); } catch (e) {}
           }
           return Promise.reject(refreshError);
         }
